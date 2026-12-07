@@ -3,9 +3,10 @@
 # functional evals and to local `--fullsend-dir .` runs only; consumers
 # compose harness/fix.yaml and never see it.
 #
-# The fleet default publishes with git push (GITHUB_SIGNED_COMMITS "false"
-# in harness/fix.yaml). The evals publish through the Git Data API so
-# every PR keeps exercising that path end to end. The eval token is not an
+# The fleet default publishes through the Git Data API
+# (GITHUB_SIGNED_COMMITS "true" in harness/fix.yaml). This overlay pins
+# the same value explicitly so every PR keeps exercising that path end to
+# end even if the fleet default changes again. The eval token is not an
 # App installation token, so the commits come back unsigned with a warning.
 base: ../../harness/fix.yaml
 env:

@@ -59,7 +59,7 @@ See [Customizing with AGENTS.md](https://fullsend.sh/docs/guides/user/customizin
 | `CODE_AUTO_MERGE` | Set to `"true"` to enable auto-merge on PRs/MRs created by the code agent. On GitHub, uses `gh pr merge --auto`; on GitLab, uses `merge_when_pipeline_succeeds`. Requires branch protection with required reviews or status checks on the target branch. Read directly from the runner environment (not declared in `env.runner`). | `""` (disabled) | `"true"` to enable |
 | `CODE_AUTO_MERGE_METHOD` | Merge method for auto-merge: `"squash"`, `"rebase"`, or `"merge"`. When unset, auto-detected from the repo's allowed merge methods (prefers squash). Omitted automatically when the target branch uses a merge queue. Ignored unless `CODE_AUTO_MERGE` is `"true"`. | Auto-detected (prefers squash) | `"squash"`, `"rebase"`, `"merge"` |
 | `FULLSEND_APP_SET` | GitHub App identity prefix for custom deployments. The pre-script derives the bot/coder bot logins (`<prefix>[bot]` / `<prefix>-coder[bot]`) excluded from the existing-PR check, so PRs opened by a custom coder bot aren't misclassified as human PRs. | `"fullsend-ai"` | Any GitHub App identity prefix |
-| `GITHUB_SIGNED_COMMITS` | Set to `"true"` to publish the branch through the GitHub Git Data API so GitHub signs the commits (see [Signed commits](#signed-commits)); anything else keeps `git push`. The default is set in the GitHub overlay of `harness/code.yaml` (and `harness/fix.yaml` for the fix agent); override per repo via `base:` composition. | `"false"` | `"true"`, `"false"` |
+| `GITHUB_SIGNED_COMMITS` | `"true"` (the default) publishes the branch through the GitHub Git Data API so GitHub signs the commits (see [Signed commits](#signed-commits)); anything else keeps `git push`. The default is set in the GitHub overlay of `harness/code.yaml` (and `harness/fix.yaml` for the fix agent); opt out per repo via `base:` composition. | `"true"` | `"true"`, `"false"` |
 
 ## How the agent works
 
@@ -126,7 +126,7 @@ pull request instead.
 
 ### Signed commits
 
-With `GITHUB_SIGNED_COMMITS` set to `"true"` (it is `"false"` by default),
+With `GITHUB_SIGNED_COMMITS` set to `"true"` (the default),
 the post-script rebuilds each commit produced by the agent through the
 [Git Data API](https://docs.github.com/en/rest/git) with the App
 installation token, which causes GitHub to sign every commit it creates.
@@ -156,6 +156,28 @@ Compared to `git push`:
   fails with the API's rate-limit error.
 
 On GitLab the branch is always pushed with `git push`.
+
+#### Opting out
+
+A repository that needs plain `git push` — for example one whose policy
+verifies a specific signing key or a Sigstore identity, which GitHub's
+own signature does not satisfy — turns the default off with a `base:`
+overlay. Set the variable in the composing file's top-level `env.runner`;
+it wins over the value in the base harness's GitHub overlay:
+
+```yaml
+# .fullsend/code.yaml
+base: https://raw.githubusercontent.com/fullsend-ai/agents/<SHA>/harness/code.yaml#sha256=<sha256sum>
+env:
+  runner:
+    GITHUB_SIGNED_COMMITS: "false"
+```
+
+Do the same against `harness/fix.yaml` in `.fullsend/fix.yaml` to opt the
+fix agent out; the two are independent. See [Custom sandbox image — How to
+configure](#how-to-configure) for obtaining `<SHA>` and `<sha256sum>`.
+`eval/harness/code.yaml` in this repository is a working example of the
+same mechanism, pinning the value in the other direction.
 
 ### Signed-off-by trailers
 

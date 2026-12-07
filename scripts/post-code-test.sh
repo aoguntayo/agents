@@ -60,17 +60,17 @@ else
   echo "PASS: bundled-script-has-signed-commits-switch"
 fi
 
-# harness/code.yaml ships GITHUB_SIGNED_COMMITS off, in its GitHub overlay
-# only; the eval overlay the root config.yaml registers turns it on so the
-# functional evals keep exercising the API path.
+# harness/code.yaml ships GITHUB_SIGNED_COMMITS on, in its GitHub overlay
+# only; the eval overlay the root config.yaml registers pins the same value
+# so the functional evals keep exercising the API path explicitly.
 CODE_HARNESS="${SCRIPT_DIR}/../harness/code.yaml"
 CODE_EVAL_HARNESS="${SCRIPT_DIR}/../eval/harness/code.yaml"
 ROOT_CONFIG="${SCRIPT_DIR}/../config.yaml"
-if [ "$(yq -r '[.overlays[] | select(.when == "runtime.forge == \"github\"") | .env.runner.GITHUB_SIGNED_COMMITS] | join(",")' "${CODE_HARNESS}")" = "false" ] \
+if [ "$(yq -r '[.overlays[] | select(.when == "runtime.forge == \"github\"") | .env.runner.GITHUB_SIGNED_COMMITS] | join(",")' "${CODE_HARNESS}")" = "true" ] \
    && [ "$(yq -r '[.env.runner.GITHUB_SIGNED_COMMITS, .env.sandbox.GITHUB_SIGNED_COMMITS, (.overlays[] | select(.when != "runtime.forge == \"github\"") | .env.runner.GITHUB_SIGNED_COMMITS, .env.sandbox.GITHUB_SIGNED_COMMITS)] | map(select(. != null)) | length' "${CODE_HARNESS}")" = "0" ]; then
-  echo "PASS: code-harness-signed-commits-default-off"
+  echo "PASS: code-harness-signed-commits-default-on"
 else
-  echo "FAIL: code-harness-signed-commits-default-off — GITHUB_SIGNED_COMMITS must be \"false\" in the GitHub overlay of harness/code.yaml and set nowhere else"
+  echo "FAIL: code-harness-signed-commits-default-on — GITHUB_SIGNED_COMMITS must be \"true\" in the GitHub overlay of harness/code.yaml and set nowhere else"
   FAILURES=$((FAILURES + 1))
 fi
 if yq -e '.base == "../../harness/code.yaml" and .env.runner.GITHUB_SIGNED_COMMITS == "true"' "${CODE_EVAL_HARNESS}" >/dev/null \
